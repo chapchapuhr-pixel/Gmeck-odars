@@ -4,7 +4,7 @@ android {
     namespace = "com.diocres.hardwaresolutions"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.diocres.hardwaresolutions"
+        applicationId "co.wateja.ap"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

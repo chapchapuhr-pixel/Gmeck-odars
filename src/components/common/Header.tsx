@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({ onSelectCatalog, onSelectAI }) =
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Oda za Wateja</span>
+            <span>Weka Oda</span>
           </button>
 
           <button

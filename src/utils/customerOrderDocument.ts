@@ -246,7 +246,7 @@ export function buildCustomerOrderPrintHtml(
     <div class="card">
       <p class="card-title">Muhtasari wa Oda</p>
       <p class="info-row">Duka: <strong>${escapeHtml(order.shopName)}</strong></p>
-      <p class="info-row">Chanzo: ${order.source === 'AI_CHAT' ? 'Oda na AI' : 'Oda za Wateja'}</p>
+      <p class="info-row">Chanzo: ${order.source === 'AI_CHAT' ? 'Oda na AI' : 'Weka Oda'}</p>
       <p class="info-row">Bidhaa: <strong class="mono">${order.items.length}</strong> · Jumla ya units: <strong class="mono">${totalUnits.toLocaleString()}</strong></p>
       ${
         order.confirmedAt
@@ -385,7 +385,7 @@ export async function downloadCustomerOrderPdf(
   doc.text(
     order.confirmedAt
       ? `Imethibitishwa: ${formatDateTime(order.confirmedAt)}`
-      : `Chanzo: ${order.source === 'AI_CHAT' ? 'Oda na AI' : 'Oda za Wateja'}`,
+      : `Chanzo: ${order.source === 'AI_CHAT' ? 'Oda na AI' : 'Weka Oda'}`,
     112,
     56
   );

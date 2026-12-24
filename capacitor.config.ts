@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.diocres.hardwaresolutions',
-  appName: 'Gmeck POS',
+  appId: 'co.wateja.ap',
+  appName: 'Gmeck Orders',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

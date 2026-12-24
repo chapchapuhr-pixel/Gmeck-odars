@@ -448,7 +448,7 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
         customerPhone={customerPhone}
         customerLocation={customerLocation}
         orderNotes={orderNotes}
-        sourceLabel="Oda za Wateja"
+        sourceLabel="Weka Oda"
         onUpdateCustomerDetails={patch => {
           if (patch.customerName !== undefined) setCustomerName(patch.customerName);
           if (patch.customerPhone !== undefined) setCustomerPhone(patch.customerPhone);
@@ -472,7 +472,7 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
         <div className="max-w-7xl mx-auto flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
-              Oda za Wateja
+              Weka Oda
             </h1>
           </div>
 
@@ -660,7 +660,6 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
                     {visibleProducts.map(product => {
                       const imgUrl = getMainProductImageUrl(product);
                       const shop = shopMap.get(product.shopId);
-                      const category = categoryMap.get(product.categoryId);
                       const qtyInCart = getProductQtyInCart(product.id);
                       const isAdded = qtyInCart > 0;
 
@@ -707,12 +706,6 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
                                 )}
                               </div>
                               <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-xs text-slate-400">
-                                {product.sku && (
-                                  <span className="font-mono text-slate-500">{product.sku}</span>
-                                )}
-                                {product.sku && <span aria-hidden="true">·</span>}
-                                <span className="truncate">{category?.name || 'General'}</span>
-                                <span aria-hidden="true">·</span>
                                 <span className="truncate">{shop?.name || 'Shop'}</span>
                               </div>
                             </div>

@@ -579,7 +579,7 @@ export const OrderWithAIPage: React.FC<OrderWithAIPageProps> = ({
               className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Oda za Wateja</span>
+              <span className="hidden sm:inline">Weka Oda</span>
             </button>
 
             <div className="min-w-0">

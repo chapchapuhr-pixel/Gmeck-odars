@@ -53,7 +53,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             className={`w-5 h-5 mb-0.5 ${isCatalog ? 'scale-105' : ''} transition-transform`}
           />
           <span className="text-[11px] font-semibold tracking-tight leading-none">
-            Oda za Wateja
+            Weka Oda
           </span>
         </button>
 

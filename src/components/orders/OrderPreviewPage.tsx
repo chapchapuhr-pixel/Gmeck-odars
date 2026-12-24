@@ -315,7 +315,6 @@ export const OrderPreviewPage: React.FC<OrderPreviewPageProps> = ({
                           </p>
                           <p className="text-xs text-slate-500 mt-0.5">
                             {item.shopName}
-                            {item.sku ? ` · ${item.sku}` : ''}
                           </p>
                         </td>
                         <td className="py-3.5 px-4 text-center font-mono text-xs font-semibold text-slate-800 whitespace-nowrap tabular-nums">
