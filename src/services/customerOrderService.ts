@@ -129,6 +129,7 @@ export function createOrderItemFromProduct(
 export const CUSTOMER_PROFILE_STORAGE_KEY = 'gmeck_customer_order_profile_v1';
 export const CATALOG_ORDER_DRAFT_KEY = 'gmeck_customer_order_draft_v1';
 export const AI_ORDER_DRAFT_KEY = 'gmeck_customer_ai_draft_v1';
+export const SELECTED_SHOP_STORAGE_KEY = 'gmeck_customer_selected_shop_v1';
 
 export interface SavedCustomerProfile {
   customerName: string;
@@ -212,13 +213,37 @@ export function saveCustomerProfile(profile: Partial<SavedCustomerProfile>): voi
   });
 }
 
+export function loadSavedSelectedShop(): string {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 'ALL';
+    const saved = window.localStorage.getItem(SELECTED_SHOP_STORAGE_KEY);
+    return saved && saved.trim() ? saved.trim() : 'ALL';
+  } catch {
+    return 'ALL';
+  }
+}
+
+export function saveSelectedShop(shopId: string): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(SELECTED_SHOP_STORAGE_KEY, shopId || 'ALL');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function loadCatalogOrderDraft(): CatalogOrderDraft {
-  return safeReadJson<CatalogOrderDraft>(CATALOG_ORDER_DRAFT_KEY, {
+  const rememberedShop = loadSavedSelectedShop();
+  const draft = safeReadJson<CatalogOrderDraft>(CATALOG_ORDER_DRAFT_KEY, {
     cart: [],
-    shopFilter: 'ALL',
+    shopFilter: rememberedShop,
     categoryFilter: 'ALL',
     viewMode: 'catalog',
   });
+  return {
+    ...draft,
+    shopFilter: rememberedShop !== 'ALL' ? rememberedShop : draft.shopFilter || 'ALL',
+  };
 }
 
 export function saveCatalogOrderDraft(draft: CatalogOrderDraft): void {

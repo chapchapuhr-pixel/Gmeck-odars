@@ -1,16 +1,22 @@
 import React from 'react';
-import { ShoppingBag, MessageSquareText } from 'lucide-react';
+import { ShoppingBag, ClipboardList } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 interface HeaderProps {
+  activeSection?: 'catalog' | 'orders';
   onSelectCatalog?: () => void;
-  onSelectAI?: () => void;
+  onSelectOrders?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onSelectCatalog, onSelectAI }) => {
-  const { dbState, activeTab, setActiveTab } = useApp();
+export const Header: React.FC<HeaderProps> = ({
+  activeSection = 'catalog',
+  onSelectCatalog,
+  onSelectOrders,
+}) => {
+  const { dbState, setActiveTab } = useApp();
   const settings = dbState.settings;
   const businessName = settings?.businessName || 'Gmeck Company Limited';
+  const totalOrdersCount = dbState.customerOrders?.length || 0;
 
   const handleOpenCatalog = () => {
     if (onSelectCatalog) {
@@ -20,16 +26,16 @@ export const Header: React.FC<HeaderProps> = ({ onSelectCatalog, onSelectAI }) =
     }
   };
 
-  const handleOpenAI = () => {
-    if (onSelectAI) {
-      onSelectAI();
+  const handleOpenOrders = () => {
+    if (onSelectOrders) {
+      onSelectOrders();
     } else {
-      setActiveTab('order_with_ai');
+      setActiveTab('oderscustomers');
     }
   };
 
-  const isCatalog = activeTab !== 'order_with_ai';
-  const isAI = activeTab === 'order_with_ai';
+  const isCatalog = activeSection !== 'orders';
+  const isOrders = activeSection === 'orders';
 
   return (
     <header
@@ -83,17 +89,17 @@ export const Header: React.FC<HeaderProps> = ({ onSelectCatalog, onSelectAI }) =
           </button>
 
           <button
-            id="header-tab-ai"
+            id="header-tab-orders"
             type="button"
-            onClick={handleOpenAI}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-              isAI
-                ? 'bg-teal-600 text-white border-teal-500'
+            onClick={handleOpenOrders}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border tabular-nums ${
+              isOrders
+                ? 'bg-emerald-600 text-white border-emerald-500'
                 : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-750 hover:text-white'
             }`}
           >
-            <MessageSquareText className="w-4 h-4" />
-            <span>Oda na AI</span>
+            <ClipboardList className="w-4 h-4" />
+            <span>Oda Zote ({totalOrdersCount})</span>
           </button>
         </nav>
       </div>

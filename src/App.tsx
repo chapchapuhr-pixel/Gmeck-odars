@@ -5,10 +5,9 @@ import { MobileBottomNav } from './components/common/MobileBottomNav';
 import { ToastContainer } from './components/common/ToastContainer';
 import { WelcomeSplash } from './components/common/WelcomeSplash';
 import { OrdersCustomersPage } from './components/orders/OrdersCustomersPage';
-import { OrderWithAIPage } from './components/orders/OrderWithAIPage';
 
 const CustomerLayout: React.FC = () => {
-  const { activeTab, setActiveTab } = useApp();
+  const { setActiveTab } = useApp();
   const [ordersSection, setOrdersSection] = useState<'catalog' | 'orders'>('catalog');
 
   const openOrdersCatalog = () => {
@@ -21,35 +20,26 @@ const CustomerLayout: React.FC = () => {
     setActiveTab('oderscustomers');
   };
 
-  const openOrderWithAI = () => {
-    setActiveTab('order_with_ai');
-  };
-
   return (
     <div
       id="omnibiz-pos-app"
       className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden select-none font-sans"
     >
       <Header
+        activeSection={ordersSection}
         onSelectCatalog={openOrdersCatalog}
-        onSelectAI={openOrderWithAI}
+        onSelectOrders={openOrdersList}
       />
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-950 pb-16 lg:pb-0">
-        {activeTab === 'order_with_ai' ? (
-          <OrderWithAIPage
-            onBackToCatalog={openOrdersCatalog}
-            onViewOrdersList={openOrdersList}
-          />
-        ) : (
-          <OrdersCustomersPage
-            initialSection={ordersSection}
-            onOpenAIOrder={openOrderWithAI}
-          />
-        )}
+        <OrdersCustomersPage
+          initialSection={ordersSection}
+          onSectionChange={setOrdersSection}
+        />
       </main>
       <MobileBottomNav
+        activeSection={ordersSection}
         onSelectCatalog={openOrdersCatalog}
-        onSelectAI={openOrderWithAI}
+        onSelectOrders={openOrdersList}
       />
       <ToastContainer />
     </div>

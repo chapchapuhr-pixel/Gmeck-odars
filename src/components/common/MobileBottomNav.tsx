@@ -1,17 +1,20 @@
 import React from 'react';
-import { ShoppingBag, MessageSquareText } from 'lucide-react';
+import { ShoppingBag, ClipboardList } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 interface MobileBottomNavProps {
+  activeSection?: 'catalog' | 'orders';
   onSelectCatalog?: () => void;
-  onSelectAI?: () => void;
+  onSelectOrders?: () => void;
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  activeSection = 'catalog',
   onSelectCatalog,
-  onSelectAI,
+  onSelectOrders,
 }) => {
-  const { activeTab, setActiveTab } = useApp();
+  const { dbState, setActiveTab } = useApp();
+  const totalOrdersCount = dbState.customerOrders?.length || 0;
 
   const handleOpenCatalog = () => {
     if (onSelectCatalog) {
@@ -21,16 +24,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     }
   };
 
-  const handleOpenAI = () => {
-    if (onSelectAI) {
-      onSelectAI();
+  const handleOpenOrders = () => {
+    if (onSelectOrders) {
+      onSelectOrders();
     } else {
-      setActiveTab('order_with_ai');
+      setActiveTab('oderscustomers');
     }
   };
 
-  const isCatalog = activeTab !== 'order_with_ai';
-  const isAI = activeTab === 'order_with_ai';
+  const isCatalog = activeSection !== 'orders';
+  const isOrders = activeSection === 'orders';
 
   return (
     <nav
@@ -58,20 +61,27 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         </button>
 
         <button
-          id="mobile-tab-ai"
+          id="mobile-tab-orders"
           type="button"
-          onClick={handleOpenAI}
+          onClick={handleOpenOrders}
           className={`flex-1 flex flex-col items-center justify-center py-1.5 px-3 rounded-xl font-medium transition cursor-pointer ${
-            isAI
-              ? 'text-teal-400 bg-teal-500/10'
+            isOrders
+              ? 'text-emerald-400 bg-emerald-500/10'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <MessageSquareText
-            className={`w-5 h-5 mb-0.5 ${isAI ? 'scale-105' : ''} transition-transform`}
-          />
+          <div className="relative">
+            <ClipboardList
+              className={`w-5 h-5 mb-0.5 ${isOrders ? 'scale-105' : ''} transition-transform`}
+            />
+            {totalOrdersCount > 0 && (
+              <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                {totalOrdersCount > 99 ? '99+' : totalOrdersCount}
+              </span>
+            )}
+          </div>
           <span className="text-[11px] font-semibold tracking-tight leading-none">
-            Oda na AI
+            Oda Zote
           </span>
         </button>
       </div>

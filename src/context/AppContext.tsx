@@ -85,9 +85,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dbState, setDbState] = useState<DatabaseState>(() => db.getState());
   const [activeTab, setActiveTab] = useState<string>('oderscustomers');
 
-  // Customer-only mode: strictly allow Oda za Wateja and Oda na AI
+  // Customer-only mode: strictly allow Weka Oda / Oda Zote workspace
   useEffect(() => {
-    if (activeTab !== 'oderscustomers' && activeTab !== 'order_with_ai') {
+    if (activeTab !== 'oderscustomers') {
       setActiveTab('oderscustomers');
     }
   }, [activeTab]);
