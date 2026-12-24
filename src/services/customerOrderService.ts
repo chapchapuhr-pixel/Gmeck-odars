@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { generateUUID } from '../utils/crypto';
 import { formatCurrency } from '../utils/formatters';
+import { CloudflareApi } from './cloudflareApi';
 
 export interface PublicProductView {
   id: string;
@@ -292,7 +293,143 @@ export const CustomerOrderService = {
     };
 
     db.addCustomerOrder(order);
+
+    // Immediately persist to Cloudflare D1 backend tables (order_customers, customer_orders, customer_order_items)
+    if (CloudflareApi.isOnline()) {
+      CloudflareApi.createCustomerOrder(order)
+        .then(res => {
+          if (res?.order?.id) {
+            db.addCustomerOrder(res.order as CustomerOrder);
+          }
+        })
+        .catch(err => {
+          console.warn('[CustomerOrderService] Failed to sync order to D1:', err?.message || err);
+        });
+    }
+
     return order;
+  },
+
+  async createOrderAsync(params: {
+    shopId: string;
+    shopName: string;
+    customerName: string;
+    customerPhone: string;
+    customerLocation?: string;
+    notes?: string;
+    source: CustomerOrderSource;
+    items: CustomerOrderItem[];
+    currencySymbol?: string;
+    currentUser?: User | null;
+  }): Promise<{ order: CustomerOrder; synced: boolean; syncError?: string }> {
+    const now = new Date().toISOString();
+    const cleanItems: CustomerOrderItem[] = params.items.map(it => {
+      const qty = Math.max(1, Number(it.quantity) || 1);
+      const price = Math.max(0, Number(it.sellingPrice) || 0);
+      return {
+        ...it,
+        id: it.id || generateUUID(),
+        sellingPrice: price,
+        quantity: qty,
+        lineTotal: qty * price,
+      };
+    });
+    const subtotal = cleanItems.reduce((sum, it) => sum + it.lineTotal, 0);
+    const localOrder: CustomerOrder = {
+      id: generateUUID(),
+      orderNumber: generateOrderNumber(),
+      shopId: params.shopId,
+      shopName: params.shopName,
+      customerName: params.customerName.trim(),
+      customerPhone: params.customerPhone.trim(),
+      customerLocation: params.customerLocation?.trim() || undefined,
+      notes: params.notes?.trim() || undefined,
+      source: params.source,
+      status: 'PENDING',
+      items: cleanItems,
+      subtotal,
+      total: subtotal,
+      currencySymbol: params.currencySymbol || db.getSettings().currencySymbol || 'TSh',
+      stockDeducted: false,
+      createdByUserId: params.currentUser?.id,
+      createdByName: params.currentUser?.name,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    // Save locally first so order is never lost even if offline
+    db.addCustomerOrder(localOrder);
+
+    try {
+      const res = await CloudflareApi.createCustomerOrder(localOrder);
+      if (res?.order?.id) {
+        const serverOrder = res.order as CustomerOrder;
+        db.addCustomerOrder(serverOrder);
+        return { order: serverOrder, synced: true };
+      }
+      return { order: localOrder, synced: true };
+    } catch (err: any) {
+      const syncError = err?.message || 'Could not reach server';
+      console.warn('[CustomerOrderService] D1 createOrder failed:', syncError);
+      return { order: localOrder, synced: false, syncError };
+    }
+  },
+
+  async syncOrdersFromCloud(phone?: string): Promise<{
+    success: boolean;
+    orders: CustomerOrder[];
+    error?: string;
+  }> {
+    try {
+      const cleanPhone = (phone || '').trim();
+      const hasToken = Boolean(CloudflareApi.getToken());
+      if (!cleanPhone && !hasToken) {
+        return { success: false, orders: this.getAll(), error: 'Phone number required' };
+      }
+
+      const res = await CloudflareApi.getCustomerOrders(
+        cleanPhone ? { phone: cleanPhone } : {}
+      );
+      const serverOrders = Array.isArray(res?.orders) ? (res.orders as CustomerOrder[]) : [];
+
+      if (serverOrders.length > 0) {
+        // Merge server orders cleanly (server wins on matching id)
+        const byId = new Map<string, CustomerOrder>();
+        for (const existing of db.getCustomerOrders()) {
+          byId.set(existing.id, existing);
+        }
+        for (const srv of serverOrders) {
+          byId.set(srv.id, srv);
+        }
+        const merged = Array.from(byId.values()).sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        db.saveCustomerOrders(merged);
+        return { success: true, orders: merged };
+      }
+
+      return { success: true, orders: this.getAll() };
+    } catch (err: any) {
+      return {
+        success: false,
+        orders: this.getAll(),
+        error: err?.message || 'Failed to sync orders',
+      };
+    }
+  },
+
+  async syncCustomerProfileToCloud(profile: SavedCustomerProfile): Promise<void> {
+    if (!profile.customerPhone?.trim() || !CloudflareApi.isOnline()) return;
+    try {
+      await CloudflareApi.upsertOrderCustomer({
+        customerName: profile.customerName?.trim() || 'Mteja',
+        customerPhone: profile.customerPhone.trim(),
+        customerLocation: profile.customerLocation?.trim() || undefined,
+        defaultNotes: profile.orderNotes?.trim() || undefined,
+      });
+    } catch (err: any) {
+      console.warn('[CustomerOrderService] Failed to sync customer profile:', err?.message || err);
+    }
   },
 
   updateStatus(
@@ -361,6 +498,12 @@ export const CustomerOrderService = {
     }
 
     db.updateCustomerOrder(orderId, patch);
+
+    if (CloudflareApi.getToken() && CloudflareApi.isOnline()) {
+      CloudflareApi.updateCustomerOrder(orderId, { status }).catch(err => {
+        console.warn('[CustomerOrderService] Failed to update status in D1:', err?.message || err);
+      });
+    }
   },
 
   updateOrderItems(
@@ -426,6 +569,12 @@ export const CustomerOrderService = {
       total: subtotal,
     });
 
+    if (CloudflareApi.getToken() && CloudflareApi.isOnline()) {
+      CloudflareApi.updateCustomerOrder(orderId, { items: cleanItems }).catch(err => {
+        console.warn('[CustomerOrderService] Failed to update items in D1:', err?.message || err);
+      });
+    }
+
     return {
       ...existing,
       items: cleanItems,
@@ -459,6 +608,12 @@ export const CustomerOrderService = {
       }
     }
     db.deleteCustomerOrder(orderId);
+
+    if (CloudflareApi.getToken() && CloudflareApi.isOnline()) {
+      CloudflareApi.deleteCustomerOrder(orderId).catch(err => {
+        console.warn('[CustomerOrderService] Failed to delete order in D1:', err?.message || err);
+      });
+    }
   },
 };
 

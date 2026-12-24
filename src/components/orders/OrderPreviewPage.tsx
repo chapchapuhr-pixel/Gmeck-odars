@@ -10,6 +10,7 @@ import {
   FileText,
   Check,
   X,
+  Loader2,
 } from 'lucide-react';
 import { CustomerOrderItem } from '../../types';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
@@ -33,6 +34,7 @@ interface OrderPreviewPageProps {
   onSendOrder: () => void;
   onEditOrder: () => void;
   onDeleteOrder: () => void;
+  isSending?: boolean;
 }
 
 export const OrderPreviewPage: React.FC<OrderPreviewPageProps> = ({
@@ -49,6 +51,7 @@ export const OrderPreviewPage: React.FC<OrderPreviewPageProps> = ({
   onSendOrder,
   onEditOrder,
   onDeleteOrder,
+  isSending = false,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isEditingCustomer, setIsEditingCustomer] = useState(
@@ -136,11 +139,21 @@ export const OrderPreviewPage: React.FC<OrderPreviewPageProps> = ({
             <button
               type="button"
               id="preview-send-order-btn"
+              disabled={isSending}
               onClick={handleSubmit}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>Tuma Oda</span>
+              {isSending ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Inatuma...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Tuma Oda</span>
+                </>
+              )}
             </button>
           </div>
         </div>

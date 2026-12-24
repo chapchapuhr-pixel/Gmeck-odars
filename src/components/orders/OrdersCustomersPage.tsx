@@ -101,7 +101,18 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
     !initialProfile.customerName.trim() || !initialProfile.customerPhone.trim()
   );
   const [formError, setFormError] = useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<CustomerOrder | null>(null);
+
+  // Pull live order updates from D1 tables when a saved customer phone is available
+  useEffect(() => {
+    const cleanPhone = customerPhone.trim();
+    if (cleanPhone.length < 7) return;
+    const timer = window.setTimeout(() => {
+      CustomerOrderService.syncOrdersFromCloud(cleanPhone).catch(() => {});
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [section, customerPhone]);
 
   // Persist draft state whenever cart, filters, or preview state changes
   useEffect(() => {
@@ -299,7 +310,8 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
     setIsPreviewOpen(true);
   };
 
-  const handleCompleteOrder = () => {
+  const handleCompleteOrder = async () => {
+    if (isSubmittingOrder) return;
     setFormError('');
 
     if (cart.length === 0) {
@@ -319,32 +331,45 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
         ? shopMap.get(primaryShopId)?.name || cart[0].shopName
         : uniqueShopIds.map(id => shopMap.get(id)?.name || 'Shop').join(', ');
 
-    const created = CustomerOrderService.createOrder({
-      shopId: primaryShopId,
-      shopName: primaryShopName,
-      customerName,
-      customerPhone,
-      customerLocation,
-      notes: orderNotes,
-      source: 'CATALOG',
-      items: cart,
-      currencySymbol: currency,
-      currentUser,
-    });
+    setIsSubmittingOrder(true);
+    try {
+      const { order: created, synced, syncError } = await CustomerOrderService.createOrderAsync({
+        shopId: primaryShopId,
+        shopName: primaryShopName,
+        customerName,
+        customerPhone,
+        customerLocation,
+        notes: orderNotes,
+        source: 'CATALOG',
+        items: cart,
+        currencySymbol: currency,
+        currentUser,
+      });
 
-    // Remember Taarifa za Mteja — only clear cart items & preview
-    setCompletedOrder(created);
-    setCart([]);
-    setSelectedQueueFilter('');
-    setSwappingItemId(null);
-    setSwapSearch('');
-    setIsPreviewOpen(false);
+      // Remember Taarifa za Mteja — only clear cart items & preview
+      setCompletedOrder(created);
+      setCart([]);
+      setSelectedQueueFilter('');
+      setSwappingItemId(null);
+      setSwapSearch('');
+      setIsPreviewOpen(false);
 
-    addToast({
-      type: 'success',
-      title: 'Oda Imetumwa',
-      description: `Oda ${created.orderNumber} imehifadhiwa kwenye Oda Zote.`,
-    });
+      if (synced) {
+        addToast({
+          type: 'success',
+          title: 'Oda Imetumwa',
+          description: `Oda ${created.orderNumber} imehifadhiwa kwenye mfumo na Oda Zote.`,
+        });
+      } else {
+        addToast({
+          type: 'warning',
+          title: 'Oda Imehifadhiwa Kwenye Simu',
+          description: `Imeshindwa kufikia seva kwa sasa (${syncError || 'offline'}). Itajaribiwa tena.`,
+        });
+      }
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   const handleDeleteDraftFromPreview = () => {
@@ -458,6 +483,7 @@ export const OrdersCustomersPage: React.FC<OrdersCustomersPageProps> = ({
         onSendOrder={handleCompleteOrder}
         onEditOrder={() => setIsPreviewOpen(false)}
         onDeleteOrder={handleDeleteDraftFromPreview}
+        isSending={isSubmittingOrder}
       />
     );
   }

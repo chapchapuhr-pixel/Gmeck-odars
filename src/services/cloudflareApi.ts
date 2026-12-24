@@ -739,6 +739,77 @@ export class CloudflareApi {
     });
   }
 
+  // ==========================================
+  // CUSTOMER & ADMIN ORDERS ENDPOINTS (D1)
+  // ==========================================
+  public static async getOrderCustomerByPhone(
+    phone: string
+  ): Promise<{ success: boolean; customer: any | null }> {
+    const query = new URLSearchParams({ phone });
+    return this.request(`/order-customers?${query.toString()}`, { method: 'GET' });
+  }
+
+  public static async upsertOrderCustomer(profile: {
+    customerName: string;
+    customerPhone: string;
+    customerLocation?: string;
+    defaultNotes?: string;
+  }): Promise<{ success: boolean; customer: any | null }> {
+    return this.request('/order-customers', {
+      method: 'POST',
+      body: JSON.stringify(profile),
+    });
+  }
+
+  public static async getCustomerOrders(params: {
+    phone?: string;
+    shopId?: string;
+    status?: string;
+    search?: string;
+    limit?: number;
+  } = {}): Promise<{ success: boolean; orders: any[] }> {
+    const query = new URLSearchParams();
+    if (params.phone) query.set('phone', params.phone);
+    if (params.shopId && params.shopId !== 'ALL') query.set('shopId', params.shopId);
+    if (params.status && params.status !== 'ALL') query.set('status', params.status);
+    if (params.search) query.set('search', params.search);
+    if (params.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request(`/customer-orders${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  }
+
+  public static async createCustomerOrder(order: any): Promise<{ success: boolean; order: any }> {
+    return this.request('/customer-orders', {
+      method: 'POST',
+      body: JSON.stringify(order),
+    });
+  }
+
+  public static async updateCustomerOrder(
+    orderId: string,
+    patch: {
+      status?: string;
+      items?: any[];
+      customerName?: string;
+      customerPhone?: string;
+      customerLocation?: string;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; order: any }> {
+    return this.request(`/customer-orders/${encodeURIComponent(orderId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+  }
+
+  public static async deleteCustomerOrder(
+    orderId: string
+  ): Promise<{ success: boolean; id?: string }> {
+    return this.request(`/customer-orders/${encodeURIComponent(orderId)}`, {
+      method: 'DELETE',
+    });
+  }
+
   public static async uploadBackup(backupFile: Blob | File): Promise<any> {
     if (!this.isOnline()) {
       this.notifyConnection(false);

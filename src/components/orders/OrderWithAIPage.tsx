@@ -101,6 +101,7 @@ export const OrderWithAIPage: React.FC<OrderWithAIPageProps> = ({
   );
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [selectedShopId, setSelectedShopId] = useState<string | null>(
     initialAIDraft.selectedShopId || null
   );
@@ -451,7 +452,7 @@ export const OrderWithAIPage: React.FC<OrderWithAIPageProps> = ({
     setIsPreviewOpen(true);
   };
 
-  const handleCompleteDraftOrder = (e?: React.FormEvent) => {
+  const handleCompleteDraftOrder = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setCheckoutError('');
 
@@ -472,41 +473,57 @@ export const OrderWithAIPage: React.FC<OrderWithAIPageProps> = ({
         ? shopMap.get(primaryShopId)?.name || draftItems[0].shopName
         : uniqueShopIds.map(id => shopMap.get(id)?.name || 'Shop').join(', ');
 
-    const created = CustomerOrderService.createOrder({
-      shopId: primaryShopId,
-      shopName: primaryShopName,
-      customerName,
-      customerPhone,
-      customerLocation,
-      notes: orderNotes,
-      source: 'AI_CHAT',
-      items: draftItems,
-      currencySymbol: currency,
-      currentUser,
-    });
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
+    try {
+      const { order: created, synced, syncError } = await CustomerOrderService.createOrderAsync({
+        shopId: primaryShopId,
+        shopName: primaryShopName,
+        customerName,
+        customerPhone,
+        customerLocation,
+        notes: orderNotes,
+        source: 'AI_CHAT',
+        items: draftItems,
+        currencySymbol: currency,
+        currentUser,
+      });
 
-    setMessages(prev => [
-      ...prev,
-      {
-        id: generateUUID(),
-        role: 'assistant',
-        text: `Asante sana ${created.customerName}! Oda yako (${created.orderNumber}) ya duka la ${created.shopName} imetumwa na imehifadhiwa kwenye Oda Zote.`,
-        timestamp: new Date().toISOString(),
-        completedOrder: created,
-        showContactActions: true,
-      },
-    ]);
+      setMessages(prev => [
+        ...prev,
+        {
+          id: generateUUID(),
+          role: 'assistant',
+          text: synced
+            ? `Asante sana ${created.customerName}! Oda yako (${created.orderNumber}) ya duka la ${created.shopName} imetumwa na imehifadhiwa kwenye mfumo na Oda Zote.`
+            : `Asante sana ${created.customerName}! Oda yako (${created.orderNumber}) imehifadhiwa kwenye simu yako, lakini haikuweza kufikia seva kwa sasa.`,
+          timestamp: new Date().toISOString(),
+          completedOrder: created,
+          showContactActions: true,
+        },
+      ]);
 
-    // Remember Taarifa za Mteja — only clear draftItems & close preview
-    setDraftItems([]);
-    setShowCheckoutForm(false);
-    setIsPreviewOpen(false);
+      // Remember Taarifa za Mteja — only clear draftItems & close preview
+      setDraftItems([]);
+      setShowCheckoutForm(false);
+      setIsPreviewOpen(false);
 
-    addToast({
-      type: 'success',
-      title: 'Oda Imetumwa',
-      description: `Oda ${created.orderNumber} imehifadhiwa kwenye Oda Zote.`,
-    });
+      if (synced) {
+        addToast({
+          type: 'success',
+          title: 'Oda Imetumwa',
+          description: `Oda ${created.orderNumber} imehifadhiwa kwenye mfumo na Oda Zote.`,
+        });
+      } else {
+        addToast({
+          type: 'warning',
+          title: 'Oda Imehifadhiwa Kwenye Simu',
+          description: `Imeshindwa kufikia seva kwa sasa (${syncError || 'offline'}). Itajaribiwa tena.`,
+        });
+      }
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   const handleDeleteAIDraftFromPreview = () => {
@@ -559,6 +576,7 @@ export const OrderWithAIPage: React.FC<OrderWithAIPageProps> = ({
         onSendOrder={() => handleCompleteDraftOrder()}
         onEditOrder={() => setIsPreviewOpen(false)}
         onDeleteOrder={handleDeleteAIDraftFromPreview}
+        isSending={isSubmittingOrder}
       />
     );
   }
